@@ -1,60 +1,268 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
-    <title>SmartGPA Calculator</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="SmartGPA — a private, offline GPA and academic performance tracker with configurable grading systems.">
+  <title>SmartGPA — Academic performance</title>
+  <link rel="icon" href="images/logo-gpa.png">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <img src="images/logo.png" alt="" id="logo">
-    </header>
-    <main>
-        <section class="main">
-                <img src="images/logo-gpa.png" alt="" style="text-align: center; display: block; margin: auto;">
-                <br>
-                <div class="inputData">
-                    <h1 style="text-align: center;">SmartGPA Calculator</h1>
-                    <fieldset>
-                        <legend>Subject</legend>
-                        <h1>Add Subject:</h1>
-                        <p>Subject: <input type="text" id="subject"></p>
-                        <p>Note: <input class="number" type="number" id="note"> Credit: <input class="number" type="number" id="credit"></p>
-                        <p><input class="btc" type="button" value="Add subjects" onclick="addSub()"></p>
-                    </fieldset>
-                </div>
-                <div class="outputData">
-                    <fieldset>
-                        <legend>Result</legend>
-                        <h2>Subjects</h2>
-                        <!-- ... (seu HTML existente) ... -->
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Subject</th>
-                                    <th>Note</th>
-                                    <th>Credit</th>
-                                    <th>Action</th> <!-- Nova coluna para o botão de remoção -->
-                                </tr>
-                            </thead>
-                            <tbody id="tableBody"></tbody>
-                            <tfoot>
-                                <tr class="Result">
-                                    <td colspan="2" >GPA: </td>
-                                    <td id="gpa">0.00</td>
-                                    <td></td> <!-- Célula extra no rodapé para alinhar com as outras colunas -->
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </fieldset>
-                </div>
-        </section>
-    </main>
-    <footer>
-        <p>The website was developed in collaboration between Angell Belger and Matheus Tomoto.</p>
-    </footer>
-    <script src="script.js"></script>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="#" aria-label="SmartGPA home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 3 2 10l14 7 11-5.5V20h3V10L16 3Z" fill="currentColor"/><path d="M8 16.2V22c0 2.5 3.6 4.5 8 4.5s8-2 8-4.5v-5.8l-8 4-8-4Z" fill="currentColor" opacity=".55"/></svg>
+      <span>SmartGPA</span>
+    </a>
+    <button class="pill" id="scalePill" type="button" title="Change grading system"></button>
+    <div class="top-actions">
+      <details class="menu" id="dataMenu">
+        <summary class="btn ghost" aria-label="Data and backup">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="hide-sm">Data</span>
+        </summary>
+        <div class="menu-pop glass">
+          <button type="button" data-act="export-json">Back up (JSON)</button>
+          <button type="button" data-act="export-csv">Export courses (CSV)</button>
+          <button type="button" data-act="import">Import / restore…</button>
+          <hr>
+          <button type="button" data-act="sample">Load sample data</button>
+          <button type="button" data-act="reset" class="danger">Erase all data…</button>
+          <p class="menu-note" id="backupNote"></p>
+        </div>
+      </details>
+      <input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ======================== HERO ======================== -->
+    <section class="hero" aria-labelledby="heroLabel">
+      <div class="hero-figure">
+        <p class="eyebrow" id="heroLabel">Cumulative GPA</p>
+        <div class="gpa-big"><span id="gpaValue">—</span><small id="gpaScale"></small></div>
+        <p class="hero-sub" id="heroSub"></p>
+        <button type="button" class="link" id="explainBtn">How this was calculated →</button>
+      </div>
+      <div class="hero-chart">
+        <div class="chart-head"><h2>GPA over time</h2><span class="muted" id="trendNote"></span></div>
+        <div id="trendChart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <section class="stats" id="stats" aria-label="Summary"></section>
+
+    <div class="warn" id="scaleWarn" hidden></div>
+
+    <!-- ======================== TABS ======================== -->
+    <nav class="tabs glass" role="tablist" aria-label="Sections">
+      <button role="tab" aria-selected="true" data-tab="courses" id="tab-courses">Courses</button>
+      <button role="tab" aria-selected="false" data-tab="insights" id="tab-insights">Insights</button>
+      <button role="tab" aria-selected="false" data-tab="goal" id="tab-goal">Goal</button>
+      <button role="tab" aria-selected="false" data-tab="whatif" id="tab-whatif">What-if</button>
+      <button role="tab" aria-selected="false" data-tab="convert" id="tab-convert">Convert</button>
+      <button role="tab" aria-selected="false" data-tab="scale" id="tab-scale">Scale &amp; settings</button>
+    </nav>
+
+    <!-- ======================== COURSES ======================== -->
+    <section class="panel" id="panel-courses" role="tabpanel" aria-labelledby="tab-courses">
+      <form class="quick glass" id="quickForm" autocomplete="off">
+        <div class="f f-name"><label for="qName">Course</label><input id="qName" placeholder="e.g. Linear Algebra" required></div>
+        <div class="f f-code"><label for="qCode">Code</label><input id="qCode" placeholder="MAT201"></div>
+        <div class="f f-grade"><label for="qGrade" id="qGradeLabel">Grade</label><input id="qGrade" list="gradeList" inputmode="decimal"></div>
+        <div class="f f-cred"><label for="qCredits">Credits</label><input id="qCredits" type="number" min="0" step="0.5" value="3" required></div>
+        <div class="f f-term"><label for="qTerm">Semester</label><select id="qTerm"></select></div>
+        <div class="f f-status"><label for="qStatus">Status</label><select id="qStatus"></select></div>
+        <button class="btn primary" type="submit">Add <kbd>↵</kbd></button>
+        <p class="quick-msg" id="quickMsg" role="alert"></p>
+      </form>
+      <datalist id="gradeList"></datalist>
+      <div class="quick-extra">
+        <button type="button" class="link" id="bulkToggle" aria-expanded="false" aria-controls="bulkBox">Add many at once</button>
+        <span class="muted hide-sm">Enter adds a course and keeps semester, credits and status for the next one.</span>
+      </div>
+      <div class="bulk" id="bulkBox" hidden>
+        <label for="bulkText">One course per line: <code>name, grade, credits[, code]</code> — added to the semester and status selected above.</label>
+        <textarea id="bulkText" rows="5" placeholder="Calculus I, A-, 4, MAT101&#10;Physics I, B+, 4&#10;Academic Writing, A, 2"></textarea>
+        <div class="row"><button type="button" class="btn" id="bulkAdd">Add lines</button><span class="muted" id="bulkMsg"></span></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="search" type="search" placeholder="Search courses, codes, notes" aria-label="Search courses"></div>
+        <select id="statusFilter" aria-label="Filter by status"></select>
+        <div class="seg" role="radiogroup" aria-label="Group by">
+          <button type="button" role="radio" aria-checked="true" data-group="term">Semester</button>
+          <button type="button" role="radio" aria-checked="false" data-group="year">Year</button>
+        </div>
+        <button type="button" class="btn" id="addTermBtn">＋ Semester</button>
+      </div>
+      <div id="courseList"></div>
+    </section>
+
+    <!-- ======================== INSIGHTS ======================== -->
+    <section class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" hidden>
+      <div class="filters">
+        <label>Year <select id="fYear"></select></label>
+        <label>Semester <select id="fTerm"></select></label>
+        <span class="muted" id="fNote"></span>
+      </div>
+      <div class="viz-grid">
+        <figure class="viz"><figcaption><h3>Semester comparison</h3><p>GPA per semester · click a bar to filter</p></figcaption><div id="cTerms" class="chart-box"></div></figure>
+        <figure class="viz"><figcaption><h3>Academic years</h3><p>GPA per academic year</p></figcaption><div id="cYears" class="chart-box"></div></figure>
+        <figure class="viz"><figcaption><h3>Grade distribution</h3><p id="cDistNote">Courses per grade, for the selection</p></figcaption><div id="cDist" class="chart-box"></div></figure>
+        <figure class="viz"><figcaption><h3>Credit accumulation</h3><p id="cCredNote">Earned credits after each semester</p></figcaption><div id="cCredits" class="chart-box"></div></figure>
+        <figure class="viz wide"><figcaption><h3>Course performance</h3><p>Grade points per course, for the selection</p></figcaption><div id="cCourses" class="chart-box"></div></figure>
+      </div>
+      <details class="table-view"><summary>Show as table</summary><div id="insightTable"></div></details>
+    </section>
+
+    <!-- ======================== GOAL ======================== -->
+    <section class="panel" id="panel-goal" role="tabpanel" aria-labelledby="tab-goal" hidden>
+      <div class="two">
+        <form class="goal-form" id="goalForm" onsubmit="return false">
+          <h3>Reach a target GPA</h3>
+          <div class="f"><label for="gTarget">Target cumulative GPA</label><input id="gTarget" type="number" step="0.01" min="0"></div>
+          <div class="f"><label for="gRemaining" id="gRemainingLabel">Remaining credits</label><input id="gRemaining" type="number" step="0.5" min="0"></div>
+          <label class="check"><input type="checkbox" id="gUseRecords" checked> Use my recorded GPA and credits</label>
+          <div class="f"><label for="gCurrent">Current GPA</label><input id="gCurrent" type="number" step="0.01" min="0" disabled></div>
+          <div class="f"><label for="gDone" id="gDoneLabel">Completed credits (counted in GPA)</label><input id="gDone" type="number" step="0.5" min="0" disabled></div>
+        </form>
+        <div class="goal-out" id="goalOut" aria-live="polite"></div>
+      </div>
+      <div class="two">
+        <div>
+          <h3>Simulate your future average</h3>
+          <div class="slider-row"><input type="range" id="gSlider" min="0" max="4" step="0.01" aria-label="Average grade points in remaining credits"><output id="gSliderOut"></output></div>
+          <p class="muted" id="gSliderNote"></p>
+          <div id="cGoal" class="chart-box"></div>
+        </div>
+        <div>
+          <h3>Impact of one course</h3>
+          <div class="inline-f"><label for="gImpactCr">Next course credits</label><input id="gImpactCr" type="number" min="0.5" step="0.5" value="3"></div>
+          <div id="impactTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== WHAT-IF ======================== -->
+    <section class="panel" id="panel-whatif" role="tabpanel" aria-labelledby="tab-whatif" hidden>
+      <div class="sim-banner"><span class="sim-dot" aria-hidden="true"></span><b>Simulation mode.</b> Changes here are hypothetical and never touch your records. <button type="button" class="link" id="simReset">Reset simulation</button></div>
+      <div class="sim-compare" id="simCompare"></div>
+      <div class="two">
+        <form class="sim-add" id="simAddForm" autocomplete="off">
+          <h3>Add a hypothetical course or retake</h3>
+          <p class="muted">Use the same code as an existing course to simulate a retake (current policy: <span id="simPolicy"></span>).</p>
+          <div class="grid3">
+            <div class="f"><label for="sName">Course</label><input id="sName" placeholder="Retake: Calculus I" required></div>
+            <div class="f"><label for="sCode">Code</label><input id="sCode" list="codeList" placeholder="MAT101"></div>
+            <div class="f"><label for="sGrade">Grade</label><input id="sGrade" list="gradeList" required></div>
+            <div class="f"><label for="sCredits">Credits</label><input id="sCredits" type="number" min="0" step="0.5" value="3" required></div>
+          </div>
+          <button class="btn" type="submit">Add to simulation</button>
+        </form>
+        <form class="sim-add" id="simBlockForm" autocomplete="off">
+          <h3>Add a block of credits</h3>
+          <p class="muted">e.g. “20 more credits with a 4.0 average”.</p>
+          <div class="grid3">
+            <div class="f"><label for="bCredits">Credits</label><input id="bCredits" type="number" min="0.5" step="0.5" value="20" required></div>
+            <div class="f"><label for="bPoints" id="bPointsLabel">Average GPA points</label><input id="bPoints" type="number" min="0" step="0.01" required></div>
+          </div>
+          <button class="btn" type="submit">Add block</button>
+        </form>
+      </div>
+      <datalist id="codeList"></datalist>
+      <h3>Courses in the simulation</h3>
+      <p class="muted">Type a different grade to test it, untick a course to leave it out, or give in-progress courses an expected grade.</p>
+      <div id="simList"></div>
+    </section>
+
+    <!-- ======================== CONVERT ======================== -->
+    <section class="panel" id="panel-convert" role="tabpanel" aria-labelledby="tab-convert" hidden>
+      <div class="convert-in">
+        <div class="f"><label for="cvValue">Grade</label><input id="cvValue" placeholder="e.g. 8.5, 87 or B+" inputmode="decimal"></div>
+        <div class="f"><label for="cvFrom">Interpreted with</label><select id="cvFrom"></select></div>
+      </div>
+      <div id="cvOut" aria-live="polite"></div>
+      <p class="note">Grading scales are <b>not mathematically equivalent</b>. Table results use each scale’s conversion table, which you can edit under <button type="button" class="link" data-goto="scale">Scale &amp; settings</button> to match your university’s official policy. Proportional results only rescale the number and are approximations — never use them as an official equivalence without confirming with your institution’s registrar or the receiving university.</p>
+    </section>
+
+    <!-- ======================== SCALE ======================== -->
+    <section class="panel" id="panel-scale" role="tabpanel" aria-labelledby="tab-scale" hidden>
+      <div class="two scale-top">
+        <div>
+          <h3>Grading system</h3>
+          <div id="systemList" class="system-list" role="radiogroup" aria-label="Grading systems"></div>
+          <button type="button" class="btn" id="newSystem">＋ Custom system</button>
+        </div>
+        <form id="settingsForm" class="settings" onsubmit="return false">
+          <h3>Calculation</h3>
+          <div class="f"><label for="setWeighting">Weight each course by</label>
+            <select id="setWeighting"><option value="credits">Credit hours</option><option value="equal">Equal weight (simple average)</option><option value="custom">Custom weight per course</option></select></div>
+          <div class="f"><label for="setRetake">When a course is retaken</label>
+            <select id="setRetake"><option value="latest">Latest attempt replaces earlier ones</option><option value="highest">Highest attempt counts</option><option value="all">All attempts count</option></select></div>
+          <div class="grid2">
+            <div class="f"><label for="setDecimals">Decimals</label><select id="setDecimals"><option>1</option><option>2</option><option>3</option></select></div>
+            <div class="f"><label for="setRounding">Display</label><select id="setRounding"><option value="round">Round</option><option value="truncate">Truncate</option></select></div>
+          </div>
+          <div class="grid2">
+            <div class="f"><label for="setProgram">Credits needed to graduate</label><input id="setProgram" type="number" min="0" step="1" placeholder="e.g. 120"></div>
+            <div class="f"><label for="setTarget">Target GPA</label><input id="setTarget" type="number" min="0" step="0.01"></div>
+          </div>
+          <p class="muted small">Retakes are matched by course code (or by name when there is no code).</p>
+        </form>
+      </div>
+      <form id="systemEditor" class="editor" onsubmit="return false" novalidate></form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Your data stays in this browser — nothing is uploaded. Back up regularly from <b>Data</b>.</p>
+    <p>Developed in collaboration between Angell Belger and Matheus Tomoto.</p>
+  </footer>
+
+  <!-- ======================== DIALOGS ======================== -->
+  <dialog id="courseDialog" class="glass">
+    <form method="dialog" id="courseForm" autocomplete="off">
+      <h3 id="courseDialogTitle">Edit course</h3>
+      <div class="grid2">
+        <div class="f span2"><label for="eName">Course name</label><input id="eName" required></div>
+        <div class="f"><label for="eCode">Course code</label><input id="eCode"></div>
+        <div class="f"><label for="eStatus">Status</label><select id="eStatus"></select></div>
+        <div class="f"><label for="eGrade" id="eGradeLabel">Grade</label><input id="eGrade" list="gradeList"></div>
+        <div class="f"><label for="eCredits">Credit hours</label><input id="eCredits" type="number" min="0" step="0.5" required></div>
+        <div class="f"><label for="eWeight">Custom weight</label><input id="eWeight" type="number" min="0" step="0.1" placeholder="= credits"></div>
+        <div class="f"><label for="eTerm">Semester</label><select id="eTerm"></select></div>
+        <div class="f span2"><label for="eNotes">Notes</label><textarea id="eNotes" rows="2"></textarea></div>
+      </div>
+      <p class="form-msg" id="courseMsg" role="alert"></p>
+      <div class="row end"><button value="cancel" class="btn ghost" formnovalidate>Cancel</button><button value="save" class="btn primary" id="courseSave">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="termDialog" class="glass">
+    <form method="dialog" id="termForm" autocomplete="off">
+      <h3 id="termDialogTitle">New semester</h3>
+      <div class="grid2">
+        <div class="f"><label for="tName">Name</label><input id="tName" required placeholder="Semester 1"></div>
+        <div class="f"><label for="tYear">Academic year</label><input id="tYear" required placeholder="2025 or 2025/26"></div>
+      </div>
+      <div class="row end"><button value="cancel" class="btn ghost" formnovalidate>Cancel</button><button value="save" class="btn primary">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="explainDialog" class="glass wide">
+    <div class="dlg-head"><h3 id="explainTitle">How your GPA was calculated</h3><button class="btn ghost" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="explainBody"></div>
+  </dialog>
+
+  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
