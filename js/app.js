@@ -1,12 +1,17 @@
 /*
- * SmartGPA — application layer (state, persistence, rendering, interactions).
+ * ChatGPA — application layer (state, persistence, rendering, interactions).
  * All maths lives in engine.js; all chart drawing in charts.js.
  */
 (function () {
   'use strict';
   var E = window.GPAEngine, Ch = window.Charts, esc = Ch.esc;
-  var KEY = 'smartgpa.v2';
-  var S1 = '#338ced', S2 = '#e76624';
+  var KEY = 'smartgpa.v2'; // storage keys keep the original name so existing data still loads
+  // Chart colours come from the active theme (validated pairs in style.css).
+  var S1, S2, BAD;
+  function themeColors() {
+    var cs = getComputedStyle(document.documentElement);
+    S1 = cs.getPropertyValue('--c-term').trim(); S2 = cs.getPropertyValue('--c-cum').trim(); BAD = cs.getPropertyValue('--bad').trim();
+  }
 
   // ================================================================= state
   function defaults() {
@@ -28,7 +33,7 @@
       var raw = localStorage.getItem(KEY);
       if (!raw) return d;
       return merge(d, JSON.parse(raw));
-    } catch (e) { console.warn('SmartGPA: could not read saved data', e); return d; }
+    } catch (e) { console.warn('ChatGPA: could not read saved data', e); return d; }
   }
   function merge(d, s) {
     if (!s || typeof s !== 'object') return d;
@@ -94,6 +99,7 @@
 
   // ================================================================ render
   function render() {
+    themeColors();
     renderTop();
     renderHero();
     renderStats();
@@ -116,6 +122,7 @@
     var s = sys(), r = calc(), tl = E.timeline(decorate(state.courses), state.terms, s, opts());
     $('#heroLabel').textContent = isAverage() ? (s.gpaMax === 100 ? 'Cumulative weighted average (%)' : 'Cumulative weighted average') : 'Cumulative GPA';
     $('#gpaValue').textContent = r.gpa == null ? '—' : g(r.gpa);
+    $('#gpaValue').classList.toggle('is-empty', r.gpa == null);
     $('#gpaScale').textContent = '/ ' + E.fmt(s.gpaMax, s.gpaMax >= 10 ? 0 : 1);
     var withData = tl.filter(function (x) { return x.gpa != null; });
     var sub = '';
@@ -151,7 +158,7 @@
     var ongoing = state.courses.filter(function (c) { return c.status === 'ongoing'; }).length;
     var items = [];
     var cred = '<b>' + credFmt(r.earnedCredits) + '</b>' + (p ? '<span class="of">/ ' + credFmt(p) + '</span>' : '');
-    items.push('<div class="stat stat-ring">' + (p ? Ch.ring(r.earnedCredits / p, 46, 5, Math.round(r.earnedCredits / p * 100) + '% of program') : '') +
+    items.push('<div class="stat stat-ring">' + (p ? Ch.ring(r.earnedCredits / p, 38, 4, Math.round(r.earnedCredits / p * 100) + '% of program') : '') +
       '<div><span class="k">Credits earned</span><span class="v">' + cred + '</span><span class="s">' + (p ? Math.round(Math.min(1, r.earnedCredits / p) * 100) + '% of program' : '<button type="button" class="link" data-goto="scale">Set program total</button>') + '</span></div></div>');
     items.push('<div class="stat"><span class="k">Courses</span><span class="v"><b>' + state.courses.length + '</b></span><span class="s">' + (ongoing ? ongoing + ' in progress' : credFmt(r.attemptedCredits) + ' credits attempted') + '</span></div>');
     items.push('<div class="stat"><span class="k">Semesters</span><span class="v"><b>' + state.terms.length + '</b></span><span class="s">' + uniqueYears().length + ' academic year' + (uniqueYears().length === 1 ? '' : 's') + '</span></div>');
@@ -203,7 +210,7 @@
     $$('.seg [data-group]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.group === state.ui.group); });
     var list = $('#courseList');
     if (!state.courses.length && !state.terms.length) {
-      list.innerHTML = '<div class="empty"><h3>Start your academic record</h3><p>Add courses with the form above — your GPA, semester trend and credits update as you type. Choose your institution’s grading system under <button type="button" class="link" data-goto="scale">Scale &amp; settings</button> first if it isn’t ' + esc(sys().name) + '.</p><p><button type="button" class="btn" data-act="sample">Explore with sample data</button></p></div>';
+      list.innerHTML = '<div class="empty"><img class="empty-logo" src="images/chatgpa-logo.png" alt="ChatGPA"><h3>Start your academic record</h3><p>Add courses with the form above — your GPA, semester trend and credits update as you type. Choose your institution’s grading system under <button type="button" class="link" data-goto="scale">Scale &amp; settings</button> first if it isn’t ' + esc(sys().name) + '.</p><p><button type="button" class="btn" data-act="sample">Explore with sample data</button></p></div>';
       return;
     }
     var q = $('#search').value.trim().toLowerCase(), sf = $('#statusFilter').value;
@@ -374,7 +381,7 @@
       label: 'Grade points per course', horizontal: true, emptyText: 'No graded courses in this selection', max: s.gpaMax, fmt: g,
       items: counted.slice().sort(function (a, b) { return b.points - a.points; }).map(function (x) {
         var t = termById(x.course.termId);
-        return { label: x.course.name, value: x.points, sub: (x.conv.label !== String(x.course.grade) ? x.course.grade + ' → ' + x.conv.label + ' · ' : '') + credFmt(x.credits) + ' cr' + (t ? ' · ' + t.name : ''), color: x.passed ? S1 : S2 };
+        return { label: x.course.name, value: x.points, sub: (x.conv.label !== String(x.course.grade) ? x.course.grade + ' → ' + x.conv.label + ' · ' : '') + credFmt(x.credits) + ' cr' + (t ? ' · ' + t.name : ''), color: x.passed ? S1 : BAD };
       })
     });
     $('#insightTable').innerHTML = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Semester</th><th>Year</th><th class="n">Semester GPA</th><th class="n">Cumulative</th><th class="n">Credits in GPA</th><th class="n">Earned to date</th></tr></thead><tbody>' +
@@ -610,7 +617,7 @@
   function stamp() { return new Date().toISOString().slice(0, 10); }
   function exportJSON() {
     var data = JSON.parse(JSON.stringify(state)); delete data.ui;
-    download('smartgpa-backup-' + stamp() + '.json', JSON.stringify({ app: 'SmartGPA', format: 2, exportedAt: new Date().toISOString(), data: data }, null, 2), 'application/json');
+    download('chatgpa-backup-' + stamp() + '.json', JSON.stringify({ app: 'ChatGPA', format: 2, exportedAt: new Date().toISOString(), data: data }, null, 2), 'application/json');
     state.lastBackup = Date.now(); commit(); toast('Backup downloaded. Keep it somewhere safe.');
   }
   function csvCell(v) { var s = v == null ? '' : String(v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
@@ -621,7 +628,7 @@
       var t = termById(c.termId), x = byId[c.id];
       return [c.name, c.code, c.grade, c.credits, c.weight, c.status, t ? t.name : '', t ? t.year : '', c.notes, x && x.conv && x.conv.valid ? +x.conv.points.toFixed(4) : ''].map(csvCell).join(',');
     }));
-    download('smartgpa-courses-' + stamp() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv');
+    download('chatgpa-courses-' + stamp() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv');
   }
   function parseCSV(text) {
     var rows = [], row = [], cell = '', q = false;
@@ -643,7 +650,7 @@
     if (rows.length < 2) throw new Error('The CSV has no course rows.');
     var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
     var col = function (n) { return head.indexOf(n); };
-    if (col('name') < 0) throw new Error('The CSV needs a “name” column (export a CSV from SmartGPA to see the format).');
+    if (col('name') < 0) throw new Error('The CSV needs a “name” column (export a CSV from ChatGPA to see the format).');
     var added = 0;
     rows.slice(1).forEach(function (r) {
       var get = function (n) { var i = col(n); return i >= 0 && r[i] != null ? r[i].trim() : ''; };
@@ -673,7 +680,7 @@
         }
         var obj = JSON.parse(text);
         var data = obj && obj.data ? obj.data : obj;
-        if (!data || !Array.isArray(data.courses) || !Array.isArray(data.terms)) throw new Error('This file is not a SmartGPA backup.');
+        if (!data || !Array.isArray(data.courses) || !Array.isArray(data.terms)) throw new Error('This file is not a ChatGPA backup.');
         if (!confirm('Restore this backup?\n\n' + data.courses.length + ' courses and ' + data.terms.length + ' semesters' + (obj.exportedAt ? ' from ' + new Date(obj.exportedAt).toLocaleString() : '') + '.\n\nThis replaces everything currently stored in this browser.')) return;
         var prev = state;
         state = merge(defaults(), data);
@@ -742,6 +749,12 @@
       var tabs = $$('.tabs [role=tab]'), i = tabs.indexOf(document.activeElement); if (i < 0) return;
       var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
       state.ui.tab = n.dataset.tab; save(); render(); n.focus();
+    });
+    $('#themeToggle').addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('smartgpa.theme', next); } catch (e) {}
+      render();
     });
     $('#scalePill').addEventListener('click', function () { state.ui.tab = 'scale'; save(); render(); $('#tab-scale').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     $('#explainBtn').addEventListener('click', function () { explain(state.courses, isAverage() ? 'How your average was calculated' : 'How your GPA was calculated'); });

@@ -3,29 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0b0d12">
-  <meta name="description" content="SmartGPA — a private, offline GPA and academic performance tracker with configurable grading systems.">
-  <title>SmartGPA — Academic performance</title>
-  <link rel="icon" href="images/logo-gpa.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#292F36">
+  <script>
+    // Apply the saved (or system) theme before first paint to avoid a flash.
+    (function () { var t; try { t = localStorage.getItem('smartgpa.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = 'light'; // light is the default theme
+      document.documentElement.setAttribute('data-theme', t); })();
+  </script>
+  <meta name="description" content="ChatGPA — a private, offline GPA and academic performance tracker with configurable grading systems.">
+  <title>ChatGPA — Academic performance</title>
+  <link rel="icon" type="image/png" href="images/chatgpa-logo.png">
+  <link rel="apple-touch-icon" href="images/chatgpa-logo-512.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"></div>
 
   <header class="top">
-    <a class="brand" href="#" aria-label="SmartGPA home">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 3 2 10l14 7 11-5.5V20h3V10L16 3Z" fill="currentColor"/><path d="M8 16.2V22c0 2.5 3.6 4.5 8 4.5s8-2 8-4.5v-5.8l-8 4-8-4Z" fill="currentColor" opacity=".55"/></svg>
-      <span>SmartGPA</span>
+    <a class="brand" href="#" aria-label="ChatGPA home">
+      <img src="images/chatgpa-logo.png" alt="" width="32" height="32">
+      <span>Chat<b>GPA</b></span>
     </a>
     <button class="pill" id="scalePill" type="button" title="Change grading system"></button>
     <div class="top-actions">
+      <button type="button" class="icon theme-toggle" id="themeToggle" aria-label="Switch between light and dark theme" title="Light / dark theme">
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
       <details class="menu" id="dataMenu">
         <summary class="btn ghost" aria-label="Data and backup">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="hide-sm">Data</span>
         </summary>
-        <div class="menu-pop glass">
+        <div class="menu-pop card">
           <button type="button" data-act="export-json">Back up (JSON)</button>
           <button type="button" data-act="export-csv">Export courses (CSV)</button>
           <button type="button" data-act="import">Import / restore…</button>
@@ -41,7 +51,7 @@
 
   <main id="main">
     <!-- ======================== HERO ======================== -->
-    <section class="hero" aria-labelledby="heroLabel">
+    <section class="hero card" aria-labelledby="heroLabel">
       <div class="hero-figure">
         <p class="eyebrow" id="heroLabel">Cumulative GPA</p>
         <div class="gpa-big"><span id="gpaValue">—</span><small id="gpaScale"></small></div>
@@ -54,12 +64,12 @@
       </div>
     </section>
 
-    <section class="stats" id="stats" aria-label="Summary"></section>
+    <section class="stats card" id="stats" aria-label="Summary"></section>
 
     <div class="warn" id="scaleWarn" hidden></div>
 
     <!-- ======================== TABS ======================== -->
-    <nav class="tabs glass" role="tablist" aria-label="Sections">
+    <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" aria-selected="true" data-tab="courses" id="tab-courses">Courses</button>
       <button role="tab" aria-selected="false" data-tab="insights" id="tab-insights">Insights</button>
       <button role="tab" aria-selected="false" data-tab="goal" id="tab-goal">Goal</button>
@@ -70,7 +80,7 @@
 
     <!-- ======================== COURSES ======================== -->
     <section class="panel" id="panel-courses" role="tabpanel" aria-labelledby="tab-courses">
-      <form class="quick glass" id="quickForm" autocomplete="off">
+      <form class="quick card" id="quickForm" autocomplete="off">
         <div class="f f-name"><label for="qName">Course</label><input id="qName" placeholder="e.g. Linear Algebra" required></div>
         <div class="f f-code"><label for="qCode">Code</label><input id="qCode" placeholder="MAT201"></div>
         <div class="f f-grade"><label for="qGrade" id="qGradeLabel">Grade</label><input id="qGrade" list="gradeList" inputmode="decimal"></div>
@@ -193,7 +203,7 @@
     <!-- ======================== SCALE ======================== -->
     <section class="panel" id="panel-scale" role="tabpanel" aria-labelledby="tab-scale" hidden>
       <div class="two scale-top">
-        <div>
+        <div class="system-col">
           <h3>Grading system</h3>
           <div id="systemList" class="system-list" role="radiogroup" aria-label="Grading systems"></div>
           <button type="button" class="btn" id="newSystem">＋ Custom system</button>
@@ -221,11 +231,11 @@
 
   <footer class="foot">
     <p>Your data stays in this browser — nothing is uploaded. Back up regularly from <b>Data</b>.</p>
-    <p>Developed in collaboration between Angell Belger and Matheus Tomoto.</p>
+    <div class="foot-brand"><img src="images/chatgpa-logo.png" alt="ChatGPA" width="22" height="22"><p>Developed in collaboration between Angell Belger and Matheus Tomoto.</p></div>
   </footer>
 
   <!-- ======================== DIALOGS ======================== -->
-  <dialog id="courseDialog" class="glass">
+  <dialog id="courseDialog">
     <form method="dialog" id="courseForm" autocomplete="off">
       <h3 id="courseDialogTitle">Edit course</h3>
       <div class="grid2">
@@ -243,7 +253,7 @@
     </form>
   </dialog>
 
-  <dialog id="termDialog" class="glass">
+  <dialog id="termDialog">
     <form method="dialog" id="termForm" autocomplete="off">
       <h3 id="termDialogTitle">New semester</h3>
       <div class="grid2">
@@ -254,12 +264,12 @@
     </form>
   </dialog>
 
-  <dialog id="explainDialog" class="glass wide">
-    <div class="dlg-head"><h3 id="explainTitle">How your GPA was calculated</h3><button class="btn ghost" type="button" data-close aria-label="Close">✕</button></div>
+  <dialog id="explainDialog" class="wide">
+    <div class="dlg-head"><h3><img class="dlg-logo" src="images/chatgpa-logo.png" alt=""><span id="explainTitle">How your GPA was calculated</span></h3><button class="btn ghost" type="button" data-close aria-label="Close">✕</button></div>
     <div id="explainBody"></div>
   </dialog>
 
-  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/engine.js"></script>
   <script src="js/charts.js"></script>

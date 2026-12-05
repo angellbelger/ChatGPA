@@ -1,5 +1,5 @@
 /*
- * SmartGPA — calculation engine
+ * ChatGPA — calculation engine
  * Pure functions only (no DOM). Loaded in the browser as window.GPAEngine
  * and in Node via require() for the test-suite in /tests.
  *
@@ -48,7 +48,7 @@
     {
       id: 'ten-to-four-linear', name: '0–10 → 4.0 linear (grade × 0.4)', inputType: 'numeric', method: 'linear',
       inputMin: 0, inputMax: 10, passMark: 5, gpaMax: 4, failZero: false,
-      description: 'Proportional conversion used by the original SmartGPA. An approximation only — not an official equivalence.',
+      description: 'Proportional conversion used by the first version of this app. An approximation only — not an official equivalence.',
       bands: []
     },
     {

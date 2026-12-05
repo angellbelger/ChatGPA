@@ -1,4 +1,4 @@
-# SmartGPA
+# ChatGPA
 
 A private, offline academic-performance tracker and GPA calculator. Plain HTML/CSS/JavaScript — no build step, no server, no external libraries, no cloud.
 

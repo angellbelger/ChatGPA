@@ -1,5 +1,5 @@
 /*
- * SmartGPA — dependency-free SVG charts (line/area, bars, ring).
+ * ChatGPA — dependency-free SVG charts (line/area, bars, ring).
  * Every chart re-renders on container resize and ships a hover/focus tooltip.
  */
 (function (root) {
@@ -30,7 +30,12 @@
   }
   function node(tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
-    for (var k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]);
+    for (var k in attrs) {
+      if (attrs[k] == null) continue;
+      // CSS variables are not valid in SVG presentation attributes — apply them as styles.
+      if ((k === 'fill' || k === 'stroke') && String(attrs[k]).indexOf('var(') === 0) n.style[k] = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
     if (parent) parent.appendChild(n);
     return n;
   }
@@ -107,7 +112,7 @@
           }
         }
         node('path', { d: path, fill: 'none', stroke: se.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': se.dash || null }, s);
-        pts.forEach(function (p) { if (p && !se.noDots) node('circle', { cx: p[0], cy: p[1], r: 4, fill: se.color, stroke: 'var(--bg-chart)', 'stroke-width': 2 }, s); });
+        pts.forEach(function (p) { if (p && !se.noDots) node('circle', { cx: p[0], cy: p[1], r: 4, fill: se.color, class: 'dot-ring', 'stroke-width': 2 }, s); });
       });
       // hover layer: crosshair + per-index tooltip, keyboard focusable columns
       var cross = node('line', { y1: m.t, y2: m.t + ih, class: 'cross', visibility: 'hidden' }, s);
@@ -164,7 +169,7 @@
       var W = el.clientWidth || 600;
       el.innerHTML = '';
       var tt = tooltip(el), s, H;
-      var color = cfg.color || 'var(--s1)';
+      var color = cfg.color || 'var(--c-term)';
       function bind(n, d, cx, cy) {
         var tip = '<div class="tt-h">' + esc(d.label) + '</div><div class="tt-row"><b>' + esc(d.value == null ? '—' : fmt(d.value)) + '</b></div>' + (d.sub ? '<div class="tt-n">' + esc(d.sub) + '</div>' : '');
         n.setAttribute('tabindex', 0);
